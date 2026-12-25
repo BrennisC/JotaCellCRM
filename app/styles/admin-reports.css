@@ -1,0 +1,261 @@
+.report-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.report-open:hover .admin-row-main strong {
+  color: #31543a;
+}
+.report-open-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  white-space: nowrap;
+  color: #7f9d88;
+  font-size: 10px;
+  font-weight: 700;
+}
+.report-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.report-row-actions .report-buttons {
+  display: flex;
+  gap: 7px;
+}
+.report-table-wrap {
+  overflow-x: auto;
+  margin: 0 -4px;
+  padding-bottom: 2px;
+}
+.report-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.report-table th {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #edf1ec;
+  color: #94a297;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.report-table td {
+  padding: 10px;
+  border-top: 1px solid #f0f2ef;
+  color: #536157;
+  vertical-align: top;
+}
+.report-table tbody tr:hover {
+  background: #fafcf9;
+}
+.report-table th:first-child,
+.report-table td:first-child {
+  padding-left: 4px;
+}
+.admin-filters input[type="date"] {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: 7px;
+  padding: 0 12px;
+  border: 1px solid #e7ece6;
+  border-radius: 10px;
+  background: #fcfdfb;
+  color: #59665c;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  outline: 0;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+.admin-filters input[type="date"]:hover {
+  border-color: #d5e0d6;
+}
+.admin-filters input[type="date"]:focus {
+  background: #fff;
+  border-color: #b9d3c2;
+  box-shadow: 0 0 0 3px rgba(169, 204, 184, 0.25);
+}
+.admin-filters input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+  cursor: pointer;
+}
+.payments-filters {
+  margin-top: 20px;
+  margin-bottom: 0;
+}
+.payments-filters + .payments-history {
+  margin-top: 14px;
+}
+.payment-delete-btn {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid #edf0ec;
+  border-radius: 8px;
+  background: #f6f8f5;
+  color: #879a89;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.payment-delete-btn:hover:not(:disabled) {
+  background: #fbeeee;
+  color: #9b5c65;
+  border-color: #f0dcdf;
+}
+.payment-delete-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+html[data-theme="dark"] .payment-delete-btn {
+  background: #141812;
+  border-color: #262c25;
+  color: #aab6ad;
+}
+html[data-theme="dark"] .payment-delete-btn:hover:not(:disabled) {
+  background: #251518;
+  border-color: #4a2c32;
+  color: #d7b2b8;
+}
+.admin-primary:disabled {
+  background: #aeb7b1;
+  border-color: #aeb7b1;
+  color: #f2f4f2;
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
+.admin-primary:disabled:hover {
+  background: #aeb7b1;
+  border-color: #aeb7b1;
+}
+.sale-stock-warning {
+  margin: 18px 0 0;
+  padding: 11px 14px;
+  border: 1px solid #ece9dc;
+  border-radius: 10px;
+  background: #faf8ef;
+  color: #7c7555;
+}
+html[data-theme="dark"] .admin-primary:disabled {
+  background: #2b322c;
+  border-color: #2b322c;
+  color: #808c83;
+  box-shadow: none;
+}
+html[data-theme="dark"] .admin-primary:disabled:hover {
+  background: #2b322c;
+  border-color: #2b322c;
+}
+html[data-theme="dark"] .sale-stock-warning {
+  border-color: #343227;
+  background: #1a1811;
+  color: #b8ae84;
+}
+.sale-financing-help {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.sale-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.sale-delete-btn {
+  color: #ae757d;
+  border-color: #f0dcdf;
+  background: #fffafa;
+}
+.sale-delete-btn:hover:not(:disabled) {
+  background: #fbeeee;
+  color: #9b5c65;
+}
+.sale-delete-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+html[data-theme="dark"] .report-open:hover .admin-row-main strong {
+  color: #cfe2d4;
+}
+html[data-theme="dark"] .report-open-cta {
+  color: #a2bba8;
+}
+html[data-theme="dark"] .report-table th {
+  color: #9aa89e;
+  border-bottom-color: #242923;
+}
+html[data-theme="dark"] .report-table td {
+  color: #d3dad5;
+  border-top-color: #242723;
+}
+html[data-theme="dark"] .report-table tbody tr:hover {
+  background: #11160f;
+}
+html[data-theme="dark"] .admin-filters input[type="date"] {
+  border-color: #262c25;
+  background: #11160d;
+  color: #e1e5e2;
+}
+html[data-theme="dark"] .admin-filters input[type="date"]:hover {
+  border-color: #2b332c;
+}
+html[data-theme="dark"] .admin-filters input[type="date"]:focus {
+  background: #0f0f0f;
+  border-color: #314036;
+  box-shadow: 0 0 0 3px rgba(45, 117, 235, 0.35);
+}
+html[data-theme="dark"] .report-open-cta svg {
+  color: #a2bba8;
+}
+html[data-theme="dark"] .sale-delete-btn {
+  color: #c9a3a9;
+  border-color: #3a2428;
+  background: #1b1112;
+}
+html[data-theme="dark"] .sale-delete-btn:hover:not(:disabled) {
+  background: #251518;
+  color: #d7b2b8;
+  border-color: #4a2c32;
+}
+@media (max-width: 800px) {
+  .report-open {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 520px) {
+  .report-open-cta {
+    display: none;
+  }
+  .sale-detail-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}

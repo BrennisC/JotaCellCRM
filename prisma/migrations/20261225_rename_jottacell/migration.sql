@@ -1,0 +1,2 @@
+ALTER TABLE "StoreSettings" ALTER COLUMN "name" SET DEFAULT 'JOTTACELL';
+UPDATE "StoreSettings" SET "name" = 'JOTTACELL' WHERE "name" = 'JOTACELL';

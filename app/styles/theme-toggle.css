@@ -1,0 +1,47 @@
+.theme-toggle {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+.theme-toggle:hover {
+  background: var(--brand-blue-soft);
+  border-color: var(--brand-blue);
+  color: var(--brand-blue);
+}
+.theme-toggle .theme-icon-to-light {
+  display: block;
+}
+.theme-toggle .theme-icon-to-dark {
+  display: none;
+}
+html[data-theme="light"] .theme-toggle .theme-icon-to-light {
+  display: none;
+}
+html[data-theme="light"] .theme-toggle .theme-icon-to-dark {
+  display: block;
+}
+.login-tools {
+  position: absolute;
+  top: 26px;
+  right: 34px;
+  z-index: 5;
+}
+@media (max-width: 540px) {
+  .admin-top-right {
+    gap: 12px;
+  }
+  .login-tools {
+    top: 20px;
+    right: 20px;
+  }
+}

@@ -1,0 +1,72 @@
+.users-help {
+  margin: 20px 0 0;
+}
+.admin-role-pill {
+  text-transform: none;
+}
+.admin-role-select {
+  flex: none;
+  min-height: 34px;
+  border: 1px solid #e5eae4;
+  background: #fcfdfb;
+  border-radius: 8px;
+  color: #59665c;
+  padding: 6px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  outline: 0;
+}
+.admin-role-select:focus {
+  border-color: #9cbda5;
+}
+.admin-role-select:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+html[data-theme="dark"] .admin-role-select {
+  border-color: #272d26;
+  background: #11160d;
+  color: #e1e5e2;
+}
+html[data-theme="dark"] .admin-role-select:focus {
+  border-color: #3c4c40;
+}
+@media (max-width: 640px) {
+  .admin-role-pill {
+    display: none;
+  }
+}
+.admin-config-note {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: var(--note-bg);
+  border: 1px solid var(--note-border);
+  color: var(--note-ink);
+  border-radius: 12px;
+  padding: 15px 17px;
+  margin-bottom: 20px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.admin-config-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--note-icon);
+}
+.admin-config-note strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--note-strong);
+}
+.admin-config-note p {
+  margin: 0;
+}
+.admin-config-note code {
+  background: var(--note-code-bg);
+  border: 1px solid var(--note-code-border);
+  border-radius: 5px;
+  padding: 1px 5px;
+  font-size: 11px;
+  color: var(--note-code-ink);
+}
