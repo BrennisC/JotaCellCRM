@@ -18,3 +18,7 @@
 @import "./styles/admin-forms.css";
 @import "./styles/brand.css";
 @import "./styles/responsive-touch.css";
+@import "./styles/admin-users.css";
+@import "./styles/admin-reports.css";
+@import "./styles/theme-dark.css";
+@import "./styles/theme-toggle.css";

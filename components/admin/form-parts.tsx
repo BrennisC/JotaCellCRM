@@ -27,7 +27,7 @@ export function Modal({
         <div className="admin-modal-title">
           <div>
             <span className="eyebrow">
-              <span /> JOTACELL · ADMIN
+              <span /> JOTTACELL · ADMIN
             </span>
             <h2>{title}</h2>
           </div>

@@ -1,10 +1,23 @@
 "use client";
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Plus, Search, ShoppingBag } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Plus,
+  Search,
+  ShoppingBag,
+  Trash2,
+} from "lucide-react";
 import { money, day } from "@/lib/format";
+import { creditorLabel, financingFor } from "@/lib/financing";
 import type { AdminData, Sale } from "./types";
 import { Badge, PageTitle } from "./form-parts";
 import { SaleForm } from "./sale-form";
+
+const searchText = (sale: Sale) =>
+  `${sale.code} ${sale.buyerName} ${sale.buyerDocument} ${sale.variant.product.brand} ${sale.variant.product.model} ${sale.imei ?? ""} ${
+    sale.type === "installments" ? creditorLabel(sale.creditor) : "Contado"
+  }`.toLowerCase();
 
 type Submit = (
   path: string,
@@ -22,6 +35,9 @@ export function SalesSection({
     [editing, setEditing] = useState<Sale | null>(null),
     [selected, setSelected] = useState<Sale | null>(null),
     [search, setSearch] = useState("");
+  const hasAvailableStock = data.products.some((product) =>
+    product.variants.some((variant) => variant.stock > 0),
+  );
   return (
     <>
       <PageTitle
@@ -43,7 +59,14 @@ export function SalesSection({
           ) : (
             <button
               className="admin-primary"
+              disabled={!hasAvailableStock}
+              title={
+                hasAvailableStock
+                  ? undefined
+                  : "No hay modelos con stock disponible para vender."
+              }
               onClick={() => {
+                if (!hasAvailableStock) return;
                 setEditing(null);
                 setModal(true);
               }}
@@ -55,14 +78,25 @@ export function SalesSection({
       />
       {selected ? (
         <SaleDetail
+          key={selected.id}
           sale={data.sales.find((s) => s.id === selected.id) || selected}
           onEdit={() => {
             setEditing(selected);
             setModal(true);
           }}
+          onDelete={async () => {
+            await submit("sales", { id: selected.id }, "DELETE");
+            setSelected(null);
+          }}
         />
       ) : (
         <>
+          {!hasAvailableStock && (
+            <p className="form-help sale-stock-warning">
+              No hay modelos con stock disponible. Agrega stock a una variante
+              para poder registrar una venta.
+            </p>
+          )}
           <div className="admin-search">
             <Search size={18} />
             <input
@@ -79,15 +113,11 @@ export function SalesSection({
               </div>
             </div>
             {data.sales.filter((s) =>
-              `${s.code} ${s.buyerName} ${s.variant.product.model}`
-                .toLowerCase()
-                .includes(search.toLowerCase()),
+              searchText(s).includes(search.toLowerCase().trim()),
             ).length ? (
               data.sales
                 .filter((s) =>
-                  `${s.code} ${s.buyerName} ${s.variant.product.model}`
-                    .toLowerCase()
-                    .includes(search.toLowerCase()),
+                  searchText(s).includes(search.toLowerCase().trim()),
                 )
                 .map((s) => (
                   <button
@@ -104,6 +134,10 @@ export function SalesSection({
                       </strong>
                       <small>
                         {s.code} · {s.buyerName} · {day(s.soldAt)}
+                        {s.type === "installments"
+                          ? ` · ${creditorLabel(s.creditor)}`
+                          : ""}
+                        {s.imei ? ` · IMEI ${s.imei}` : ""}
                       </small>
                     </div>
                     <strong>{money(s.priceCents)}</strong>
@@ -135,8 +169,32 @@ export function SalesSection({
   );
 }
 
-function SaleDetail({ sale, onEdit }: { sale: Sale; onEdit: () => void }) {
+function SaleDetail({
+  sale,
+  onEdit,
+  onDelete,
+}: {
+  sale: Sale;
+  onEdit: () => void;
+  onDelete: () => Promise<void>;
+}) {
+  const [deleting, setDeleting] = useState(false);
   const paid = sale.payments.reduce((n, p) => n + p.amountCents, 0);
+  const remove = async () => {
+    if (
+      !window.confirm(
+        `¿Eliminar la venta ${sale.code} de ${sale.buyerName}? Se borrarán sus cuotas y pagos, y se restaurará el stock y el IMEI si estaba registrado.`,
+      )
+    )
+      return;
+    setDeleting(true);
+    try {
+      await onDelete();
+    } catch {
+    } finally {
+      setDeleting(false);
+    }
+  };
   return (
     <>
       <div className="admin-panel sale-detail-head">
@@ -154,9 +212,18 @@ function SaleDetail({ sale, onEdit }: { sale: Sale; onEdit: () => void }) {
             {sale.type === "cash" ? "Contado" : "En cuotas"}
           </Badge>
         </div>
-        <button className="admin-secondary" onClick={onEdit}>
-          Editar datos
-        </button>
+        <div className="sale-detail-actions">
+          <button className="admin-secondary" onClick={onEdit}>
+            Editar datos
+          </button>
+          <button
+            className="admin-secondary sale-delete-btn"
+            onClick={() => void remove()}
+            disabled={deleting}
+          >
+            <Trash2 size={16} /> {deleting ? "Eliminando..." : "Eliminar venta"}
+          </button>
+        </div>
       </div>
       <div className="sale-detail-cards">
         <div>
@@ -207,6 +274,24 @@ function SaleDetail({ sale, onEdit }: { sale: Sale; onEdit: () => void }) {
           <span>IMEI / serie</span>
           <strong>{sale.imei || "—"}</strong>
         </div>
+        {sale.type === "installments" && (
+          <>
+            <div>
+              <span>Financiera</span>
+              <strong>{financingFor(sale.creditor)?.label || "—"}</strong>
+            </div>
+            <div>
+              <span>Frecuencia de pago</span>
+              <strong>
+                {financingFor(sale.creditor)?.frequencyLabel || "—"}
+              </strong>
+            </div>
+            <div>
+              <span>Cuotas</span>
+              <strong>{sale.installmentsNo}</strong>
+            </div>
+          </>
+        )}
       </div>
     </>
   );

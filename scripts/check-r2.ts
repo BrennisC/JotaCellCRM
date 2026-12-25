@@ -40,7 +40,7 @@ const ext = "txt";
 const key = objectKey(ext);
 try {
   const body = new TextEncoder().encode(
-    `jotacell-r2-check ${new Date().toISOString()}`,
+    `jottacell-r2-check ${new Date().toISOString()}`,
   );
   const url = await uploadImage(config, body, "text/plain", ext);
   report(

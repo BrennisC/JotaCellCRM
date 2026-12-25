@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ArrowUpRight, Package, Search, Smartphone } from "lucide-react";
+import { can } from "@/lib/roles";
 import type { AdminData, Variant } from "./types";
 import { Actions, Badge, Field, Modal, PageTitle } from "./form-parts";
 import { AdminPager } from "./admin-pager";
@@ -26,6 +27,7 @@ export function InventorySection({
     [brand, setBrand] = useState(""),
     [availability, setAvailability] = useState(""),
     [page, setPage] = useState(1);
+  const canManageCatalog = can(data.admin.role, "catalog:manage");
   const filtered = data.products
     .flatMap((p) => p.variants.map((v) => ({ p, v })))
     .filter(({ p, v }) => {
@@ -51,7 +53,11 @@ export function InventorySection({
       <PageTitle
         tag="CONTROL DE STOCK"
         title="Inventario"
-        description="Revisa existencias y registra identificadores de equipos."
+        description={
+          canManageCatalog
+            ? "Revisa existencias y registra identificadores de equipos."
+            : "Consulta existencias y equipos disponibles."
+        }
       />
       <div className="admin-filters">
         <div className="admin-search">
@@ -174,42 +180,49 @@ export function InventorySection({
                 </div>
               ))}
           </div>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              setBusy(true);
-              setError("");
-              try {
-                await submit("serials", {
-                  variantId: selected.id,
-                  imei: new FormData(e.currentTarget).get("imei"),
-                });
-                setSelected(null);
-              } catch (ex) {
-                setError((ex as Error).message);
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            <Field label="Nuevo IMEI o número de serie">
-              <input
-                name="imei"
-                required
-                placeholder="Ingresa el identificador"
+          {canManageCatalog ? (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setBusy(true);
+                setError("");
+                try {
+                  await submit("serials", {
+                    variantId: selected.id,
+                    imei: new FormData(e.currentTarget).get("imei"),
+                  });
+                  setSelected(null);
+                } catch (ex) {
+                  setError((ex as Error).message);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              <Field label="Nuevo IMEI o número de serie">
+                <input
+                  name="imei"
+                  required
+                  placeholder="Ingresa el identificador"
+                />
+              </Field>
+              <p className="form-help">
+                El registro del IMEI no aumenta el stock automáticamente. Ajusta
+                el stock desde la variante.
+              </p>
+              {error && <p className="form-error">{error}</p>}
+              <Actions
+                busy={busy}
+                cancel={() => setSelected(null)}
+                label="Guardar identificador"
               />
-            </Field>
+            </form>
+          ) : (
             <p className="form-help">
-              El registro del IMEI no aumenta el stock automáticamente. Ajusta
-              el stock desde la variante.
+              Solo un administrador puede registrar nuevos IMEI o números de
+              serie.
             </p>
-            {error && <p className="form-error">{error}</p>}
-            <Actions
-              busy={busy}
-              cancel={() => setSelected(null)}
-              label="Guardar identificador"
-            />
-          </form>
+          )}
         </Modal>
       )}
     </>

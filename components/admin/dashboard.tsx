@@ -20,6 +20,7 @@ import {
   XAxis,
 } from "recharts";
 import { money, day } from "@/lib/format";
+import { can } from "@/lib/roles";
 import type { AdminData, Tab } from "./types";
 import { stateOf } from "./types";
 
@@ -84,7 +85,7 @@ export function Dashboard({
       </div>
       <div className="admin-welcome">
         <div>
-          <span>JOTACELL · TU ESPACIO</span>
+          <span>JOTTACELL · TU ESPACIO</span>
           <h2>
             Tu tienda, siempre
             <br />
@@ -146,27 +147,40 @@ export function Dashboard({
               >
                 <defs>
                   <linearGradient id="income" x1="0" y1="0" x2="0" y2="1">
-                    <stop stopColor="#a6caba" stopOpacity=".45" />
-                    <stop offset="1" stopColor="#a6caba" stopOpacity="0" />
+                    <stop stopColor="var(--chart-fill)" stopOpacity=".45" />
+                    <stop
+                      offset="1"
+                      stopColor="var(--chart-fill)"
+                      stopOpacity="0"
+                    />
                   </linearGradient>
                 </defs>
                 <CartesianGrid
                   vertical={false}
-                  stroke="#eff1ee"
+                  stroke="var(--chart-grid)"
                   strokeDasharray="4 5"
                 />
                 <XAxis
                   dataKey="month"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "#a1aaa3", fontSize: 11 }}
+                  tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
                   dy={9}
                 />
-                <Tooltip formatter={(value) => money(Number(value) * 100)} />
+                <Tooltip
+                  contentStyle={{
+                    background: "var(--chart-tooltip-bg)",
+                    border: "1px solid var(--chart-tooltip-border)",
+                    borderRadius: 10,
+                  }}
+                  labelStyle={{ color: "var(--chart-tooltip-text)" }}
+                  itemStyle={{ color: "var(--chart-tooltip-text)" }}
+                  formatter={(value) => money(Number(value) * 100)}
+                />
                 <Area
                   dataKey="value"
                   type="monotone"
-                  stroke="#99bda8"
+                  stroke="var(--chart-line)"
                   fill="url(#income)"
                   strokeWidth={3}
                 />
@@ -222,7 +236,15 @@ export function Dashboard({
               <strong>{money(due)} por cobrar</strong>
               <small>Saldo pendiente total</small>
             </div>
-            <button onClick={() => navigate("reports")}>
+            <button
+              onClick={() =>
+                navigate(
+                  can(data.admin.role, "reports:view")
+                    ? "reports"
+                    : "installments",
+                )
+              }
+            >
               <ArrowRight size={17} />
             </button>
           </div>

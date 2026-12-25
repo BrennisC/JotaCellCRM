@@ -1,12 +1,23 @@
 "use client";
 import { useState } from "react";
-import { Clock3, CreditCard, Plus, ShoppingBag } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Clock3,
+  CreditCard,
+  Plus,
+  Search,
+  ShoppingBag,
+  Trash2,
+} from "lucide-react";
 import { money, day, dateKey } from "@/lib/format";
+import { creditorLabel, FINANCING_OPTIONS } from "@/lib/financing";
 import type { AdminData, Sale } from "./types";
 import { stateOf } from "./types";
 import { Actions, Badge, Field, Modal, PageTitle } from "./form-parts";
 import { SearchSelect } from "./search-select";
 import { AdminPager } from "./admin-pager";
+import { ExportButtons } from "./export-buttons";
 import { paginate } from "@/lib/pagination";
 type Submit = (
   path: string,
@@ -18,6 +29,52 @@ const pendingOf = (sale: Sale) =>
     0,
     sale.priceCents - sale.payments.reduce((n, p) => n + p.amountCents, 0),
   );
+const kindLabel = (kind: string) =>
+  kind === "initial" ? "Inicial" : kind === "cash" ? "Contado" : "Cuota";
+const STATUS_OPTIONS = ["Pendiente", "Parcial", "Pagada", "Vencida"];
+const STATE_PRIORITY: Record<string, number> = {
+  Vencida: 4,
+  Parcial: 3,
+  Pendiente: 2,
+  Pagada: 1,
+};
+const saleState = (sale: Sale) =>
+  sale.installments.reduce(
+    (worst, item) =>
+      (STATE_PRIORITY[stateOf(item)] ?? 0) > (STATE_PRIORITY[worst] ?? 0)
+        ? stateOf(item)
+        : worst,
+    "Pagada",
+  );
+const stateTone = (state: string) =>
+  state === "Pagada"
+    ? "green"
+    : state === "Vencida"
+      ? "red"
+      : state === "Parcial"
+        ? "blue"
+        : "neutral";
+const detailTableHeaders = [
+  "Cuota",
+  "Vencimiento",
+  "Estado",
+  "Importe (S/)",
+  "Pagado (S/)",
+  "Saldo (S/)",
+];
+const summaryTableHeaders = [
+  "Venta",
+  "Comprador",
+  "Documento",
+  "Teléfono",
+  "Modelo",
+  "IMEI",
+  "Financiera",
+  "Cuotas",
+  "Pagadas",
+  "Saldo (S/)",
+  "Estado",
+];
 export function InstallmentsSection({
   data,
   submit,
@@ -30,9 +87,49 @@ export function InstallmentsSection({
     [modal, setModal] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [filter, setFilter] = useState("all"),
+    [query, setQuery] = useState(""),
+    [statusFilter, setStatusFilter] = useState(""),
+    [creditorFilter, setCreditorFilter] = useState(""),
+    [dueFrom, setDueFrom] = useState(""),
+    [dueTo, setDueTo] = useState(""),
     [schedulePage, setSchedulePage] = useState(1),
-    [paymentPage, setPaymentPage] = useState(1);
+    [paymentQuery, setPaymentQuery] = useState(""),
+    [paymentKind, setPaymentKind] = useState(""),
+    [paymentCreditor, setPaymentCreditor] = useState(""),
+    [paymentPage, setPaymentPage] = useState(1),
+    [removing, setRemoving] = useState(""),
+    [openSaleId, setOpenSaleId] = useState<string | null>(null);
+  const removeSale = async (sale: Sale) => {
+    if (
+      !window.confirm(
+        `¿Eliminar la venta ${sale.code} de ${sale.buyerName}? Se borrarán sus cuotas y pagos, y se restaurará el stock y el IMEI si estaba registrado.`,
+      )
+    )
+      return;
+    setRemoving(`sale-${sale.id}`);
+    try {
+      await submit("sales", { id: sale.id }, "DELETE");
+      setOpenSaleId((current) => (current === sale.id ? null : current));
+    } catch {
+    } finally {
+      setRemoving("");
+    }
+  };
+  const removePayment = async (sale: Sale, paymentId: string) => {
+    if (
+      !window.confirm(
+        `¿Eliminar este cobro de la venta ${sale.code} (${sale.buyerName})? Se recalculará el saldo de la cuota.`,
+      )
+    )
+      return;
+    setRemoving(`payment-${paymentId}`);
+    try {
+      await submit("payments", { id: paymentId }, "DELETE");
+    } catch {
+    } finally {
+      setRemoving("");
+    }
+  };
   const installmentSales = data.sales.filter(
     (s) => s.type === "installments" && s.status === "active",
   );
@@ -47,6 +144,7 @@ export function InstallmentsSection({
       s.variant.product.brand,
       s.variant.product.model,
       s.imei ?? "",
+      creditorLabel(s.creditor),
     ].join(" "),
   }));
   const initialPaid =
@@ -60,185 +158,635 @@ export function InstallmentsSection({
           (n, i) => n + i.amountCents - i.paidCents,
           0,
         ) || 0;
-  const installments = data.sales
-    .flatMap((s) => s.installments.map((i) => ({ sale: s, item: i })))
-    .filter(({ item }) => filter === "all" || stateOf(item) === filter);
-  const scheduleRows = paginate(installments, schedulePage, 7);
-  const paymentRows = paginate(
-    data.sales
-      .flatMap((s) => s.payments.map((p) => ({ s, p })))
-      .sort((a, b) => b.p.paidAt.localeCompare(a.p.paidAt)),
-    paymentPage,
-    7,
+  const openSale = openSaleId
+    ? data.sales.find((s) => s.id === openSaleId)
+    : undefined;
+  const allInstallments = data.sales.flatMap((sale) =>
+    sale.installments.map((item) => ({ sale, item })),
   );
+  const saleBalance = (sale: Sale) =>
+    sale.installments.reduce(
+      (sum, item) => sum + item.amountCents - item.paidCents,
+      0,
+    );
+  const filteredSales = data.sales
+    .filter((sale) => {
+      if (sale.type !== "installments") return false;
+      if (creditorFilter && sale.creditor !== creditorFilter) return false;
+      if (
+        statusFilter &&
+        !sale.installments.some((item) => stateOf(item) === statusFilter)
+      )
+        return false;
+      if (dueFrom || dueTo) {
+        const matchesDue = sale.installments.some((item) => {
+          const due = dateKey(new Date(item.dueAt));
+          return (!dueFrom || due >= dueFrom) && (!dueTo || due <= dueTo);
+        });
+        if (!matchesDue) return false;
+      }
+      return `${sale.code} ${sale.buyerName} ${sale.buyerDocument} ${
+        sale.buyerPhone
+      } ${sale.variant.product.brand} ${sale.variant.product.model} ${
+        sale.imei ?? ""
+      } ${creditorLabel(sale.creditor)}`
+        .toLowerCase()
+        .includes(query.trim().toLowerCase());
+    })
+    .sort(
+      (a, b) => new Date(b.soldAt).getTime() - new Date(a.soldAt).getTime(),
+    );
+  const salesRows = paginate(filteredSales, schedulePage, 7);
+  const filteredSalesBalance = filteredSales.reduce(
+    (sum, sale) => sum + saleBalance(sale),
+    0,
+  );
+  const summaryTableRows = filteredSales.map((sale) => {
+    const items = sale.installments;
+    const paidCount = items.filter((item) => stateOf(item) === "Pagada").length;
+    return [
+      sale.code,
+      sale.buyerName,
+      sale.buyerDocument,
+      sale.buyerPhone || "—",
+      `${sale.variant.product.brand} ${sale.variant.product.model}`,
+      sale.imei || "—",
+      creditorLabel(sale.creditor),
+      items.length,
+      paidCount,
+      pendingOf(sale) / 100,
+      saleState(sale),
+    ];
+  });
+  const allPayments = data.sales
+    .flatMap((sale) => sale.payments.map((payment) => ({ sale, payment })))
+    .sort(
+      (a, b) =>
+        new Date(b.payment.paidAt).getTime() -
+        new Date(a.payment.paidAt).getTime(),
+    );
+  const filteredPayments = allPayments.filter(({ sale, payment }) => {
+    if (paymentKind && payment.kind !== paymentKind) return false;
+    if (paymentCreditor && sale.creditor !== paymentCreditor) return false;
+    return `${sale.code} ${sale.buyerName} ${sale.imei ?? ""} ${
+      payment.reference
+    } ${creditorLabel(sale.creditor)}`
+      .toLowerCase()
+      .includes(paymentQuery.trim().toLowerCase());
+  });
+  const paymentRows = paginate(filteredPayments, paymentPage, 7);
+  const paymentsTotal = filteredPayments.reduce(
+    (sum, { payment }) => sum + payment.amountCents,
+    0,
+  );
+  const paymentTableHeaders = [
+    "Fecha",
+    "Venta",
+    "Comprador",
+    "IMEI",
+    "Financiera",
+    "Tipo",
+    "Referencia",
+    "Importe (S/)",
+  ];
+  const paymentTableRows = filteredPayments.map(({ sale, payment }) => [
+    dateKey(new Date(payment.paidAt)),
+    sale.code,
+    sale.buyerName,
+    sale.imei || "—",
+    sale.type === "installments" ? creditorLabel(sale.creditor) : "—",
+    kindLabel(payment.kind),
+    payment.reference || "—",
+    payment.amountCents / 100,
+  ]);
+  const openCuotas = openSale
+    ? [...openSale.installments].sort((a, b) => a.number - b.number)
+    : [];
+  const openPayments = openSale
+    ? [...openSale.payments].sort(
+        (a, b) => new Date(b.paidAt).getTime() - new Date(a.paidAt).getTime(),
+      )
+    : [];
+  const openPaid = openPayments.reduce(
+    (sum, payment) => sum + payment.amountCents,
+    0,
+  );
+  const openPaidCount = openCuotas.filter(
+    (item) => stateOf(item) === "Pagada",
+  ).length;
+  const openCuotaRows = openCuotas.map((item) => [
+    item.number,
+    dateKey(new Date(item.dueAt)),
+    stateOf(item),
+    item.amountCents / 100,
+    item.paidCents / 100,
+    (item.amountCents - item.paidCents) / 100,
+  ]);
   return (
     <>
-      <PageTitle
-        tag="CONTROL FINANCIERO"
-        title="Cuotas y pagos"
-        description="Cronogramas, abonos parciales y saldos siempre actualizados."
-        action={
-          <button
-            className="admin-primary"
-            onClick={() => {
-              setSaleId(installmentSales[0]?.id || "");
-              setModal(true);
-            }}
-          >
-            <Plus size={18} /> Registrar pago
-          </button>
-        }
-      />
-      <div className="installment-overview">
-        <div>
-          <span className="stat-icon sage">
-            <CreditCard size={22} />
-          </span>
-          <small>PENDIENTES</small>
-          <strong>
-            {
-              data.sales
-                .flatMap((s) => s.installments)
-                .filter((i) => stateOf(i) === "Pendiente").length
-            }
-          </strong>
-        </div>
-        <div>
-          <span className="stat-icon rose">
-            <Clock3 size={22} />
-          </span>
-          <small>VENCIDAS</small>
-          <strong>
-            {
-              data.sales
-                .flatMap((s) => s.installments)
-                .filter((i) => stateOf(i) === "Vencida").length
-            }
-          </strong>
-        </div>
-        <div>
-          <span className="stat-icon blue">
-            <ShoppingBag size={22} />
-          </span>
-          <small>POR COBRAR</small>
-          <strong>
-            {money(
-              data.sales.reduce(
-                (sum, s) =>
-                  sum +
-                  Math.max(
-                    0,
-                    s.priceCents -
-                      s.payments.reduce((n, p) => n + p.amountCents, 0),
-                  ),
-                0,
-              ),
-            )}
-          </strong>
-        </div>
-      </div>
-      <div className="admin-panel table-panel">
-        <div className="admin-panel-head">
-          <div>
-            <h2>Cronograma de cuotas</h2>
-            <p>Estado según pagos y fecha de vencimiento</p>
-          </div>
-          <select
-            className="filter-select"
-            value={filter}
-            onChange={(e) => {
-              setFilter(e.target.value);
-              setSchedulePage(1);
-            }}
-          >
-            <option value="all">Todos los estados</option>
-            <option>Pendiente</option>
-            <option>Parcial</option>
-            <option>Pagada</option>
-            <option>Vencida</option>
-          </select>
-        </div>
-        {scheduleRows.items.length ? (
-          scheduleRows.items.map(({ sale, item }) => (
-            <div className="installment-admin-row" key={item.id}>
-              <span className="installment-index">
-                {String(item.number).padStart(2, "0")}
-              </span>
-              <div className="admin-row-main">
-                <strong>{sale.buyerName}</strong>
-                <small>
-                  {sale.code} · {sale.variant.product.model} · {day(item.dueAt)}
-                </small>
+      {openSale ? (
+        <>
+          <PageTitle
+            tag="DETALLE DE CUOTAS"
+            title={openSale.buyerName}
+            description={`${openSale.code} · ${openSale.variant.product.brand} ${openSale.variant.product.model} · IMEI ${openSale.imei || "—"} · ${creditorLabel(openSale.creditor)}`}
+            action={
+              <div className="sale-detail-actions">
+                <button
+                  className="admin-secondary"
+                  onClick={() => setOpenSaleId(null)}
+                >
+                  <ArrowLeft size={17} /> Volver a cuotas
+                </button>
+                <button
+                  className="admin-primary"
+                  onClick={() => {
+                    setSaleId(openSale.id);
+                    setKind("installment");
+                    setModal(true);
+                  }}
+                >
+                  <Plus size={18} /> Registrar pago
+                </button>
               </div>
-              <div className="admin-row-price">
-                <strong>{money(item.amountCents)}</strong>
-                <small>Pagado: {money(item.paidCents)}</small>
-              </div>
-              <Badge
-                tone={
-                  stateOf(item) === "Pagada"
-                    ? "green"
-                    : stateOf(item) === "Vencida"
-                      ? "red"
-                      : stateOf(item) === "Parcial"
-                        ? "blue"
-                        : "neutral"
-                }
-              >
-                {stateOf(item)}
-              </Badge>
-            </div>
-          ))
-        ) : (
-          <div className="admin-empty">
-            <CreditCard size={28} />
-            <h3>No hay cuotas para mostrar</h3>
-            <p>Las cuotas aparecerán al registrar una venta a plazos.</p>
-          </div>
-        )}
-        <AdminPager
-          page={scheduleRows.page}
-          pages={scheduleRows.pages}
-          onChange={setSchedulePage}
-          label="Páginas del cronograma de cuotas"
-        />
-      </div>
-      <div className="admin-panel table-panel payments-history">
-        <div className="admin-panel-head">
-          <div>
-            <h2>Historial de pagos</h2>
-            <p>
-              {paymentRows.total} cobros registrados manualmente y al contado
-            </p>
-          </div>
-        </div>
-        {paymentRows.items.map(({ s, p }) => (
-          <div className="recent-row" key={p.id}>
-            <span className="stat-icon sage">
-              <CreditCard size={17} />
-            </span>
+            }
+          />
+          <div className="sale-detail-cards">
             <div>
-              <strong>{s.buyerName}</strong>
-              <small>
-                {s.code} ·{" "}
-                {p.kind === "initial"
-                  ? "Inicial"
-                  : p.kind === "cash"
-                    ? "Contado"
-                    : "Cuota"}{" "}
-                · {day(p.paidAt)}
-              </small>
+              <small>PRECIO FINAL</small>
+              <strong>{money(openSale.priceCents)}</strong>
             </div>
-            <strong>+ {money(p.amountCents)}</strong>
+            <div>
+              <small>PAGADO</small>
+              <strong>{money(openPaid)}</strong>
+            </div>
+            <div>
+              <small>SALDO PENDIENTE</small>
+              <strong>{money(pendingOf(openSale))}</strong>
+            </div>
+            <div>
+              <small>CUOTAS PAGADAS</small>
+              <strong>
+                {openPaidCount} de {openCuotas.length}
+              </strong>
+            </div>
           </div>
-        ))}
-        <AdminPager
-          page={paymentRows.page}
-          pages={paymentRows.pages}
-          onChange={setPaymentPage}
-          label="Páginas del historial de pagos"
-        />
-      </div>
+          <div className="admin-panel table-panel">
+            <div className="admin-panel-head">
+              <div>
+                <h2>Cuotas de esta venta</h2>
+                <p>
+                  {openCuotas.length} cuotas · Saldo{" "}
+                  {money(saleBalance(openSale))}
+                </p>
+              </div>
+              <div className="report-row-actions">
+                <ExportButtons
+                  fileBase={`cuotas-${openSale.code}`}
+                  title={`Cuotas ${openSale.code} - ${openSale.buyerName}`}
+                  headers={detailTableHeaders}
+                  rows={openCuotaRows}
+                  disabled={!openCuotas.length}
+                />
+                <button
+                  type="button"
+                  className="admin-secondary sale-delete-btn"
+                  disabled={removing === `sale-${openSale.id}`}
+                  onClick={() => void removeSale(openSale)}
+                >
+                  <Trash2 size={15} />{" "}
+                  {removing === `sale-${openSale.id}`
+                    ? "Eliminando..."
+                    : "Eliminar venta"}
+                </button>
+              </div>
+            </div>
+            {openCuotas.length ? (
+              <div className="report-table-wrap">
+                <table className="report-table">
+                  <thead>
+                    <tr>
+                      {detailTableHeaders.map((header) => (
+                        <th key={header}>{header}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {openCuotas.map((item) => (
+                      <tr key={item.id}>
+                        <td>{String(item.number).padStart(2, "0")}</td>
+                        <td>{day(item.dueAt)}</td>
+                        <td>
+                          <Badge tone={stateTone(stateOf(item))}>
+                            {stateOf(item)}
+                          </Badge>
+                        </td>
+                        <td>{money(item.amountCents)}</td>
+                        <td>{money(item.paidCents)}</td>
+                        <td>{money(item.amountCents - item.paidCents)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="admin-empty">
+                <CreditCard size={28} />
+                <h3>Esta venta no tiene cuotas</h3>
+                <p>Registra un pago o revisa la configuración de la venta.</p>
+              </div>
+            )}
+          </div>
+          <div className="admin-panel table-panel payments-history">
+            <div className="admin-panel-head">
+              <div>
+                <h2>Cobros de esta venta</h2>
+                <p>
+                  {openPayments.length} cobros · Total {money(openPaid)}
+                </p>
+              </div>
+            </div>
+            {openPayments.length ? (
+              openPayments.map((payment) => (
+                <div className="recent-row" key={payment.id}>
+                  <span className="stat-icon sage">
+                    <CreditCard size={17} />
+                  </span>
+                  <div>
+                    <strong>{kindLabel(payment.kind)}</strong>
+                    <small>
+                      {day(payment.paidAt)}
+                      {payment.reference ? ` · ${payment.reference}` : ""}
+                    </small>
+                  </div>
+                  <strong>+ {money(payment.amountCents)}</strong>
+                  <button
+                    type="button"
+                    className="payment-delete-btn"
+                    title="Eliminar cobro"
+                    aria-label={`Eliminar cobro de ${openSale.buyerName}`}
+                    disabled={removing === `payment-${payment.id}`}
+                    onClick={() => void removePayment(openSale, payment.id)}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              ))
+            ) : (
+              <div className="admin-empty">
+                <CreditCard size={28} />
+                <h3>Sin cobros registrados</h3>
+                <p>Los pagos de esta venta aparecerán aquí.</p>
+              </div>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          <PageTitle
+            tag="CONTROL FINANCIERO"
+            title="Cuotas y pagos"
+            description="Elige un comprador para ver el detalle de sus cuotas."
+            action={
+              <button
+                className="admin-primary"
+                disabled={!installmentSales.length}
+                onClick={() => {
+                  setSaleId(installmentSales[0]?.id || "");
+                  setKind("installment");
+                  setModal(true);
+                }}
+              >
+                <Plus size={18} /> Registrar pago
+              </button>
+            }
+          />
+          <div className="installment-overview">
+            <div>
+              <span className="stat-icon sage">
+                <CreditCard size={22} />
+              </span>
+              <small>PENDIENTES</small>
+              <strong>
+                {
+                  allInstallments.filter(
+                    ({ item }) => stateOf(item) === "Pendiente",
+                  ).length
+                }
+              </strong>
+            </div>
+            <div>
+              <span className="stat-icon rose">
+                <Clock3 size={22} />
+              </span>
+              <small>VENCIDAS</small>
+              <strong>
+                {
+                  allInstallments.filter(
+                    ({ item }) => stateOf(item) === "Vencida",
+                  ).length
+                }
+              </strong>
+            </div>
+            <div>
+              <span className="stat-icon blue">
+                <ShoppingBag size={22} />
+              </span>
+              <small>POR COBRAR</small>
+              <strong>
+                {money(
+                  data.sales.reduce(
+                    (sum, s) =>
+                      sum +
+                      Math.max(
+                        0,
+                        s.priceCents -
+                          s.payments.reduce((n, p) => n + p.amountCents, 0),
+                      ),
+                    0,
+                  ),
+                )}
+              </strong>
+            </div>
+          </div>
+          <div className="admin-filters">
+            <div className="admin-search">
+              <Search size={18} />
+              <input
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setSchedulePage(1);
+                }}
+                placeholder="Buscar comprador, venta, IMEI o celular..."
+              />
+            </div>
+            <label>
+              Estado
+              <select
+                value={statusFilter}
+                onChange={(event) => {
+                  setStatusFilter(event.target.value);
+                  setSchedulePage(1);
+                }}
+              >
+                <option value="">Todos los estados</option>
+                {STATUS_OPTIONS.map((status) => (
+                  <option key={status}>{status}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Financiera
+              <select
+                value={creditorFilter}
+                onChange={(event) => {
+                  setCreditorFilter(event.target.value);
+                  setSchedulePage(1);
+                }}
+              >
+                <option value="">Todas</option>
+                {FINANCING_OPTIONS.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Vence desde
+              <input
+                type="date"
+                value={dueFrom}
+                onChange={(event) => {
+                  setDueFrom(event.target.value);
+                  setSchedulePage(1);
+                }}
+              />
+            </label>
+            <label>
+              Vence hasta
+              <input
+                type="date"
+                value={dueTo}
+                onChange={(event) => {
+                  setDueTo(event.target.value);
+                  setSchedulePage(1);
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="admin-secondary"
+              onClick={() => {
+                setQuery("");
+                setStatusFilter("");
+                setCreditorFilter("");
+                setDueFrom("");
+                setDueTo("");
+                setSchedulePage(1);
+              }}
+            >
+              Limpiar
+            </button>
+          </div>
+          <div className="admin-panel table-panel">
+            <div className="admin-panel-head">
+              <div>
+                <h2>Cuotas por comprador</h2>
+                <p>
+                  {filteredSales.length} compradores · Saldo{" "}
+                  {money(filteredSalesBalance)}
+                </p>
+              </div>
+              <ExportButtons
+                fileBase="cuotas-por-comprador"
+                title="Cuotas por comprador"
+                headers={summaryTableHeaders}
+                rows={summaryTableRows}
+                disabled={!filteredSales.length}
+              />
+            </div>
+            {salesRows.items.length ? (
+              salesRows.items.map((sale) => {
+                const items = sale.installments;
+                const paidCount = items.filter(
+                  (item) => stateOf(item) === "Pagada",
+                ).length;
+                const nextDue = items
+                  .filter((item) => item.paidCents < item.amountCents)
+                  .sort(
+                    (a, b) =>
+                      new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime(),
+                  )[0];
+                return (
+                  <button
+                    type="button"
+                    className="sale-row"
+                    key={sale.id}
+                    onClick={() => setOpenSaleId(sale.id)}
+                    aria-label={`Ver cuotas de ${sale.buyerName}`}
+                  >
+                    <span className="stat-icon lavender">
+                      <ShoppingBag size={20} />
+                    </span>
+                    <div className="admin-row-main">
+                      <strong>{sale.buyerName}</strong>
+                      <small>
+                        {sale.code} · {sale.variant.product.brand}{" "}
+                        {sale.variant.product.model} · IMEI {sale.imei || "—"}
+                      </small>
+                      <small>
+                        {creditorLabel(sale.creditor)} · {paidCount}/
+                        {items.length} cuotas pagadas
+                        {nextDue ? ` · Vence ${day(nextDue.dueAt)}` : ""}
+                      </small>
+                    </div>
+                    <strong>{money(pendingOf(sale))}</strong>
+                    <Badge tone={stateTone(saleState(sale))}>
+                      {saleState(sale)}
+                    </Badge>
+                    <ArrowRight size={18} />
+                  </button>
+                );
+              })
+            ) : (
+              <div className="admin-empty">
+                <CreditCard size={28} />
+                <h3>No hay compradores con cuotas</h3>
+                <p>
+                  Las ventas a plazos aparecerán aquí como una sola fila por
+                  comprador. Ajusta los filtros o registra una venta en cuotas.
+                </p>
+              </div>
+            )}
+            <AdminPager
+              page={salesRows.page}
+              pages={salesRows.pages}
+              onChange={setSchedulePage}
+              label="Páginas de cuotas por comprador"
+            />
+          </div>
+          <div className="admin-filters payments-filters">
+            <div className="admin-search">
+              <Search size={18} />
+              <input
+                value={paymentQuery}
+                onChange={(event) => {
+                  setPaymentQuery(event.target.value);
+                  setPaymentPage(1);
+                }}
+                placeholder="Buscar cobro, venta, titular o IMEI..."
+              />
+            </div>
+            <label>
+              Tipo
+              <select
+                value={paymentKind}
+                onChange={(event) => {
+                  setPaymentKind(event.target.value);
+                  setPaymentPage(1);
+                }}
+              >
+                <option value="">Todos</option>
+                <option value="cash">Contado</option>
+                <option value="initial">Inicial</option>
+                <option value="installment">Cuota</option>
+              </select>
+            </label>
+            <label>
+              Financiera
+              <select
+                value={paymentCreditor}
+                onChange={(event) => {
+                  setPaymentCreditor(event.target.value);
+                  setPaymentPage(1);
+                }}
+              >
+                <option value="">Todas</option>
+                {FINANCING_OPTIONS.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="admin-secondary"
+              onClick={() => {
+                setPaymentQuery("");
+                setPaymentKind("");
+                setPaymentCreditor("");
+                setPaymentPage(1);
+              }}
+            >
+              Limpiar
+            </button>
+          </div>
+          <div className="admin-panel table-panel payments-history">
+            <div className="admin-panel-head">
+              <div>
+                <h2>Historial de pagos</h2>
+                <p>
+                  {filteredPayments.length} cobros · Total{" "}
+                  {money(paymentsTotal)}
+                </p>
+              </div>
+              <ExportButtons
+                fileBase="pagos"
+                title="Historial de pagos"
+                headers={paymentTableHeaders}
+                rows={paymentTableRows}
+                disabled={!filteredPayments.length}
+              />
+            </div>
+            {paymentRows.items.length ? (
+              paymentRows.items.map(({ sale, payment }) => (
+                <div className="recent-row" key={payment.id}>
+                  <span className="stat-icon sage">
+                    <CreditCard size={17} />
+                  </span>
+                  <div>
+                    <strong>{sale.buyerName}</strong>
+                    <small>
+                      {sale.code} · {kindLabel(payment.kind)} ·{" "}
+                      {day(payment.paidAt)}
+                      {sale.imei ? ` · IMEI ${sale.imei}` : ""}
+                      {sale.type === "installments"
+                        ? ` · ${creditorLabel(sale.creditor)}`
+                        : ""}
+                    </small>
+                  </div>
+                  <strong>+ {money(payment.amountCents)}</strong>
+                  <button
+                    type="button"
+                    className="payment-delete-btn"
+                    title="Eliminar cobro"
+                    aria-label={`Eliminar cobro de ${sale.buyerName}`}
+                    disabled={removing === `payment-${payment.id}`}
+                    onClick={() => void removePayment(sale, payment.id)}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              ))
+            ) : (
+              <div className="admin-empty">
+                <CreditCard size={28} />
+                <h3>No hay cobros para mostrar</h3>
+                <p>Ajustá los filtros o registrá un pago manual.</p>
+              </div>
+            )}
+            <AdminPager
+              page={paymentRows.page}
+              pages={paymentRows.pages}
+              onChange={setPaymentPage}
+              label="Páginas del historial de pagos"
+            />
+          </div>
+        </>
+      )}
       {modal && (
         <Modal title="Registrar pago manual" onClose={() => setModal(false)}>
           <form

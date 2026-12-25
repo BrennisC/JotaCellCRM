@@ -1,3 +1,5 @@
+import type { AdminRole } from "@/lib/roles";
+
 export type Serial = { id: string; imei: string; sold: boolean };
 export type Variant = {
   id: string;
@@ -22,6 +24,7 @@ export type Product = {
   featured: boolean;
   images: string[];
   specs: Record<string, Record<string, string>>;
+  fechaRegistro: string;
   variants: Variant[];
 };
 export type Installment = {
@@ -51,6 +54,7 @@ export type Sale = {
   priceCents: number;
   downCents: number;
   type: string;
+  creditor: string | null;
   frequency: string;
   installmentsNo: number;
   status: string;
@@ -66,11 +70,20 @@ export type Settings = {
   hours: string;
   about: string;
 };
+export type TeamMember = {
+  id: string;
+  name: string;
+  email: string;
+  role: AdminRole;
+  createdAt: string;
+};
 export type AdminData = {
   products: Product[];
   sales: Sale[];
   settings: Settings | null;
-  admin: { name: string; email: string };
+  admins: TeamMember[];
+  canManageUsers: boolean;
+  admin: { name: string; email: string; role: AdminRole };
 };
 export type Tab =
   | "dashboard"
@@ -79,6 +92,7 @@ export type Tab =
   | "sales"
   | "installments"
   | "reports"
+  | "users"
   | "settings";
 export const stateOf = (item: Installment) =>
   item.paidCents === item.amountCents

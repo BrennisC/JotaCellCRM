@@ -8,6 +8,22 @@
   --lavender: #eae4f5;
   --rose: #f5e6e8;
   --beige: #f4ede5;
+  --chart-grid: #eff1ee;
+  --chart-axis: #a1aaa3;
+  --chart-fill: #a6caba;
+  --chart-line: #99bda8;
+  --chart-tooltip-bg: #ffffff;
+  --chart-tooltip-border: #e3e7e3;
+  --chart-tooltip-text: #454a50;
+  --note-bg: #fff8ea;
+  --note-border: #f0dcb4;
+  --note-ink: #74581f;
+  --note-strong: #513b0b;
+  --note-code-bg: #fdf0d5;
+  --note-code-border: #ecd3a0;
+  --note-code-ink: #7a5310;
+  --note-icon: #c58a17;
+  color-scheme: light;
 }
 * {
   box-sizing: border-box;

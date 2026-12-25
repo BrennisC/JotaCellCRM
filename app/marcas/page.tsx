@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Marcas de celulares",
   description:
-    "Explora las marcas disponibles en JOTACELL y entra directo al catálogo de cada fabricante.",
+    "Explora las marcas disponibles en JOTTACELL y entra directo al catálogo de cada fabricante.",
   alternates: { canonical: "/marcas" },
   openGraph: { url: "/marcas" },
 };

@@ -1,8 +1,8 @@
 # Proprietary License — All Rights Reserved
 
-Copyright (c) 2026 JOTACELL. All rights reserved.
+Copyright (c) 2026 JOTTACELL. All rights reserved.
 
-This license applies to the JOTACELL storefront and administrative CRM, including
+This license applies to the JOTTACELL storefront and administrative CRM, including
 its source code, database schema and migrations, user interface, visual design,
 documentation, configuration and any related assets (the "Software").
 
@@ -29,7 +29,7 @@ Without prior written authorization from the copyright holder, you may not:
 5. reverse engineer, decompile or disassemble the Software, except to the extent
    that applicable law expressly permits despite this restriction;
 6. remove, obscure or alter any copyright, trademark or ownership notice;
-7. use the JOTACELL name, logo or visual identity without prior written consent.
+7. use the JOTTACELL name, logo or visual identity without prior written consent.
 
 ## 3. Authorized personnel
 
@@ -85,7 +85,7 @@ permitted here must be made in writing to the copyright holder.
 
 ---
 
-Replace "JOTACELL" with the registered legal name and add the RUC or tax
+Replace "JOTTACELL" with the registered legal name and add the RUC or tax
 identifier if the business is formalized. Keep the repository **private**: a
 proprietary license restricts use legally, but only a private repository prevents
 third parties from obtaining the code in the first place.

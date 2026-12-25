@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { KeyRound, ShieldCheck } from "lucide-react";
+import { can, ROLE_LABELS } from "@/lib/roles";
 import type { AdminData } from "./types";
 import { Field, PageTitle } from "./form-parts";
 export function SettingsSection({
@@ -17,90 +18,107 @@ export function SettingsSection({
     [current, setCurrent] = useState(""),
     [next, setNext] = useState("");
   const settings = data.settings;
+  const canManageStore = can(data.admin.role, "settings:manage");
   return (
     <>
       <PageTitle
         tag="PREFERENCIAS DE LA TIENDA"
         title="Configuración"
-        description="Datos de contacto públicos y seguridad de tu cuenta."
+        description={
+          canManageStore
+            ? "Datos de contacto públicos y seguridad de tu cuenta."
+            : "Seguridad de tu cuenta y cambio de contraseña."
+        }
       />
-      <div className="admin-panel settings-card">
-        <div className="admin-panel-head">
-          <div>
-            <h2>Información de la tienda</h2>
-            <p>Estos datos se mostrarán en la página pública</p>
+      {canManageStore && (
+        <div className="admin-panel settings-card">
+          <div className="admin-panel-head">
+            <div>
+              <h2>Información de la tienda</h2>
+              <p>Estos datos se mostrarán en la página pública</p>
+            </div>
           </div>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setBusy(true);
+              setError("");
+              try {
+                await submit(
+                  "settings",
+                  Object.fromEntries(new FormData(e.currentTarget)),
+                );
+              } catch (ex) {
+                setError((ex as Error).message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <div className="admin-form-grid">
+              <Field label="Nombre de la tienda">
+                <input
+                  name="name"
+                  required
+                  defaultValue={settings?.name || "JOTTACELL"}
+                />
+              </Field>
+              <Field label="Correo público">
+                <input
+                  name="email"
+                  type="email"
+                  defaultValue={settings?.email}
+                />
+              </Field>
+              <Field label="WhatsApp para consultas">
+                <input
+                  name="phone"
+                  inputMode="tel"
+                  placeholder="999 888 777"
+                  defaultValue={settings?.phone}
+                />
+              </Field>
+              <Field label="Dirección">
+                <input name="address" defaultValue={settings?.address} />
+              </Field>
+              <Field label="Horario de atención">
+                <input name="hours" defaultValue={settings?.hours} />
+              </Field>
+              <Field label="Acerca de la tienda">
+                <textarea
+                  name="about"
+                  rows={3}
+                  defaultValue={settings?.about}
+                />
+              </Field>
+            </div>
+            <p className="form-help">
+              El WhatsApp recibe las consultas enviadas desde la ficha de cada
+              equipo. Si lo dejas vacío, el botón de consulta lleva a la página
+              de contacto.
+            </p>
+            {error && <p className="form-error">{error}</p>}
+            <div className="admin-form-actions">
+              <button className="admin-primary" disabled={busy}>
+                {busy ? "Guardando..." : "Guardar datos"}
+              </button>
+            </div>
+          </form>
         </div>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setBusy(true);
-            setError("");
-            try {
-              await submit(
-                "settings",
-                Object.fromEntries(new FormData(e.currentTarget)),
-              );
-            } catch (ex) {
-              setError((ex as Error).message);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          <div className="admin-form-grid">
-            <Field label="Nombre de la tienda">
-              <input
-                name="name"
-                required
-                defaultValue={settings?.name || "JOTACELL"}
-              />
-            </Field>
-            <Field label="Correo público">
-              <input name="email" type="email" defaultValue={settings?.email} />
-            </Field>
-            <Field label="WhatsApp para consultas">
-              <input
-                name="phone"
-                inputMode="tel"
-                placeholder="999 888 777"
-                defaultValue={settings?.phone}
-              />
-            </Field>
-            <Field label="Dirección">
-              <input name="address" defaultValue={settings?.address} />
-            </Field>
-            <Field label="Horario de atención">
-              <input name="hours" defaultValue={settings?.hours} />
-            </Field>
-            <Field label="Acerca de la tienda">
-              <textarea name="about" rows={3} defaultValue={settings?.about} />
-            </Field>
-          </div>
-          <p className="form-help">
-            El WhatsApp recibe las consultas enviadas desde la ficha de cada
-            equipo. Si lo dejas vacío, el botón de consulta lleva a la página de
-            contacto.
-          </p>
-          {error && <p className="form-error">{error}</p>}
-          <div className="admin-form-actions">
-            <button className="admin-primary" disabled={busy}>
-              {busy ? "Guardando..." : "Guardar datos"}
-            </button>
-          </div>
-        </form>
-      </div>
+      )}
       <div className="admin-panel settings-card">
         <div className="admin-panel-head">
           <div>
             <h2>Seguridad y acceso</h2>
-            <p>Sesión privada protegida para el administrador</p>
+            <p>Sesión privada protegida para tu cuenta</p>
           </div>
           <span className="stat-icon sage">
             <ShieldCheck size={20} />
           </span>
         </div>
-        <p className="form-help">Cuenta: {data.admin.email}</p>
+        <p className="form-help">
+          Cuenta: {data.admin.email} · Rol: {ROLE_LABELS[data.admin.role]}
+        </p>
         <form
           onSubmit={async (e) => {
             e.preventDefault();

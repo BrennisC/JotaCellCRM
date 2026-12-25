@@ -71,7 +71,11 @@ export async function GET(request: NextRequest, context: Context) {
   try {
     const admin = await getAdmin();
     return admin
-      ? NextResponse.json({ name: admin.name, email: admin.email })
+      ? NextResponse.json({
+          name: admin.name,
+          email: admin.email,
+          role: admin.role,
+        })
       : error("No autorizado.", 401);
   } catch {
     return error("Servicio de autenticación no disponible.", 503);

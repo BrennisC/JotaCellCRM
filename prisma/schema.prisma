@@ -9,11 +9,17 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+enum AdminRole {
+  ADMIN
+  SELLER
+}
+
 model Admin {
   id             String     @id @default(cuid())
   supabaseUserId String     @unique
   email          String     @unique
   name           String
+  role           AdminRole  @default(ADMIN)
   audit          AuditLog[]
   createdAt      DateTime   @default(now())
 }
@@ -39,6 +45,7 @@ model Product {
   images      Json      @default("[]")
   variants    Variant[]
   uploads     ProductImage[]
+  fechaRegistro DateTime  @default(now()) @db.Date
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 }
@@ -88,6 +95,7 @@ model Sale {
   buyerPhone     String        @default("")
   priceCents     Int
   downCents      Int           @default(0)
+  creditor       String?
   frequency      String        @default("monthly")
   installmentsNo Int           @default(0)
   type           String
@@ -131,7 +139,7 @@ model Payment {
 
 model StoreSettings {
   id      Int    @id @default(1)
-  name    String @default("JOTACELL")
+  name    String @default("JOTTACELL")
   address String @default("")
   phone   String @default("")
   email   String @default("")

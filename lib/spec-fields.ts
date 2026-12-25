@@ -8,7 +8,6 @@ export const specFields: Record<string, string[]> = {
   ],
   "Dimensiones y peso": ["Alto", "Ancho", "Grosor", "Peso"],
   Procesador: ["Fabricante", "Modelo", "Núcleos", "Frecuencia"],
-  Memoria: ["RAM", "Almacenamiento"],
   Cámaras: [
     "Cámara principal",
     "Cámara ultra gran angular",

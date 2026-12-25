@@ -1,8 +1,8 @@
 import { createClient, type Session } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
-export const accessCookie = "jotacell_access";
-export const refreshCookie = "jotacell_refresh";
+export const accessCookie = "jottacell_access";
+export const refreshCookie = "jottacell_refresh";
 
 export const authConfigured = () =>
   Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY);
@@ -11,6 +11,27 @@ export function authClient() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) throw new Error("Supabase Auth is not configured");
+  return createClient(url, key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
+
+export const adminAuthConfigured = () =>
+  Boolean(
+    process.env.SUPABASE_URL &&
+      (process.env.SUPABASE_SERVICE_ROLE_KEY ||
+        process.env.SUPABASE_SECRET_KEY),
+  );
+
+export function adminAuthClient() {
+  const url = process.env.SUPABASE_URL;
+  const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) throw new Error("Supabase admin Auth is not configured");
   return createClient(url, key, {
     auth: {
       persistSession: false,

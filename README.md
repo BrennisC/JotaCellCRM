@@ -1,4 +1,4 @@
-# JOTACELL
+# JOTTACELL
 
 Catálogo público de celulares y panel administrativo privado. Los productos, fotografías, variantes, IMEI, ventas y cuotas comparten una base PostgreSQL en Supabase mediante Prisma. No hay carrito, pagos online ni integraciones con APIs de mensajería.
 
@@ -9,7 +9,7 @@ Todos los precios y cobros se expresan exclusivamente en soles peruanos (PEN, S/
 ## Puesta en marcha
 
 1. Instala dependencias: `bun install`.
-2. Copia `.env.example` a `.env.local`. Configura `DATABASE_URL` (pooler de transacciones, puerto 6543), `DIRECT_URL` (pooler de sesión, puerto 5432), `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (Supabase → Project Settings → API Keys). **No publiques este archivo.** No se requiere clave `service_role`.
+2. Copia `.env.example` a `.env.local`. Configura `DATABASE_URL` (pooler de transacciones, puerto 6543), `DIRECT_URL` (pooler de sesión, puerto 5432), `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (Supabase → Project Settings → API Keys). Para crear o eliminar usuarios desde **Admin → Usuarios**, agrega también `SUPABASE_SERVICE_ROLE_KEY` (solo en el servidor). **No publiques este archivo.**
 3. Revisa la migración inicial en `prisma/migrations/20261027_initial/migration.sql`. En una base nueva, ejecuta `bun run db:deploy` y `bun run db:generate`. Si ya hay tablas propias en `public`, haz una copia de seguridad antes de migrar.
 4. En Supabase → Authentication → Users, crea manualmente un usuario administrador con correo confirmado y contraseña fuerte (12+ caracteres, mayúscula, minúscula, número y símbolo). Configura esa política y desactiva el registro público en los ajustes de Auth.
 5. Copia el correo y **User ID** de ese usuario en `ADMIN_EMAIL` y `SUPABASE_ADMIN_USER_ID` de `.env.local`; ejecuta `bun run admin:setup` para autorizarlo. No uses un UUID desconocido sin confirmar que sea el User ID de Auth.
@@ -22,13 +22,22 @@ Todos los precios y cobros se expresan exclusivamente en soles peruanos (PEN, S/
 | Tarea                                                    | Dónde                                |
 | -------------------------------------------------------- | ------------------------------------ |
 | Crear un modelo y publicar su ficha                      | Admin → Celulares → Nuevo celular    |
+| Editar fecha de registro del equipo                      | Celulares → Nuevo/Editar celular     |
 | Subir imágenes y completar especificaciones              | Edición del celular                  |
 | Configurar precios, colores, RAM, almacenamiento y stock | Celulares → botón `+` de cada modelo |
 | Registrar IMEI                                           | Inventario → IMEI / serie            |
 | Registrar venta y generar cuotas                         | Ventas → Nueva venta                 |
 | Registrar inicial, abonos o pagos adelantados            | Cuotas → Registrar pago              |
 | Descargar Excel o PDF                                    | Reportes                             |
+| Agregar, quitar o cambiar el rol de usuarios del panel    | Usuarios                             |
 | Cambiar contraseña o datos públicos                      | Configuración                        |
+
+### Roles del panel
+
+- **Administrador**: acceso completo al catálogo, inventario, ventas, reportes, configuración y usuarios.
+- **Vendedor**: registra ventas, cobra cuotas y consulta el inventario; no puede modificar el catálogo, la configuración ni gestionar usuarios.
+
+El rol se elige al crear la cuenta desde **Admin → Usuarios** y puede cambiarse en la misma lista. Cada persona administra su propia contraseña desde Configuración; nadie puede cambiar su propio rol.
 
 Las fotografías JPG/PNG/WebP (máximo 4 MB cada una) se almacenan en PostgreSQL. Los importes se calculan en céntimos enteros. Las ventas descuentan stock de forma transaccional; los pagos usan una clave única y se asignan a las cuotas más antiguas. Eliminar un modelo sin ventas borra sus variantes/series en cascada; con ventas registradas, se oculta para conservar el historial financiero. El acceso administrativo utiliza JWT de Supabase Auth en cookies `HttpOnly`; la aplicación comprueba el token con Auth **y** el User ID registrado en Prisma en cada operación. Los tokens de renovación permiten mantener la sesión sin exponerlos a JavaScript.
 

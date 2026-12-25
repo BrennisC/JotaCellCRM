@@ -14,6 +14,7 @@ import {
   ShoppingBag,
   Smartphone,
   Store,
+  Users,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -23,25 +24,71 @@ import { InventorySection } from "./inventory-section";
 import { SalesSection } from "./sales-section";
 import { InstallmentsSection } from "./installments-section";
 import { ReportsSection } from "./reports-section";
+import { UsersSection } from "./users-section";
 import { SettingsSection } from "./settings-section";
+import { can, ROLE_LABELS, type AdminPermission } from "@/lib/roles";
 import type { AdminData, Tab } from "./types";
 import { useRouter } from "next/navigation";
 import { fetchWithAuth } from "@/lib/client-auth";
+import { ThemeToggle } from "@/components/theme-toggle";
 
-const navigation: { id: Tab; label: string; icon: LucideIcon }[] = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { id: "products", label: "Celulares", icon: Smartphone },
-  { id: "inventory", label: "Inventario", icon: Package },
-  { id: "sales", label: "Ventas", icon: ShoppingBag },
-  { id: "installments", label: "Cuotas", icon: CreditCard },
-  { id: "reports", label: "Reportes", icon: BarChart3 },
+const navigation: {
+  id: Tab;
+  label: string;
+  icon: LucideIcon;
+  permission?: AdminPermission;
+}[] = [
+  {
+    id: "dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    permission: "dashboard:view",
+  },
+  {
+    id: "products",
+    label: "Celulares",
+    icon: Smartphone,
+    permission: "catalog:manage",
+  },
+  {
+    id: "inventory",
+    label: "Inventario",
+    icon: Package,
+    permission: "inventory:view",
+  },
+  {
+    id: "sales",
+    label: "Ventas",
+    icon: ShoppingBag,
+    permission: "sales:manage",
+  },
+  {
+    id: "installments",
+    label: "Cuotas",
+    icon: CreditCard,
+    permission: "sales:manage",
+  },
+  {
+    id: "reports",
+    label: "Reportes",
+    icon: BarChart3,
+    permission: "reports:view",
+  },
+  {
+    id: "users",
+    label: "Usuarios",
+    icon: Users,
+    permission: "users:manage",
+  },
   { id: "settings", label: "Configuración", icon: Settings2 },
 ];
 const empty: AdminData = {
   products: [],
   sales: [],
   settings: null,
-  admin: { name: "Administrador", email: "" },
+  admins: [],
+  canManageUsers: false,
+  admin: { name: "Administrador", email: "", role: "SELLER" },
 };
 export function AdminApp() {
   const router = useRouter();
@@ -51,6 +98,12 @@ export function AdminApp() {
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [mobileMenu, setMobileMenu] = useState(false);
+  const visibleNavigation = navigation.filter(
+    (item) => !item.permission || can(data.admin.role, item.permission),
+  );
+  const activeTab = visibleNavigation.some((item) => item.id === tab)
+    ? tab
+    : "dashboard";
   const refresh = useCallback(async () => {
     try {
       const response = await fetchWithAuth("/api/admin/data", {
@@ -71,6 +124,7 @@ export function AdminApp() {
     return () => window.clearTimeout(timer);
   }, [refresh]);
   const go = (id: Tab) => {
+    if (!visibleNavigation.some((item) => item.id === id)) return;
     setTab(id);
     setMobileMenu(false);
     setNotice("");
@@ -111,19 +165,23 @@ export function AdminApp() {
         <div className="admin-logo">
           <Link href="/">
             <span className="logo-symbol">
-              <Image src="/jotacell-mark.svg" alt="" width={39} height={39} />
+              <Image src="/jottacell-mark.svg" alt="" width={39} height={39} />
             </span>
-            JOTACELL
+            JOTTACELL
             <i>.</i>
           </Link>
-          <small>ESPACIO ADMINISTRATIVO</small>
+          <small>
+            {data.admin.role === "ADMIN"
+              ? "ESPACIO ADMINISTRATIVO"
+              : "ESPACIO DE VENTAS"}
+          </small>
         </div>
         <div className="admin-nav-label">MENÚ PRINCIPAL</div>
         <nav className="admin-nav">
-          {navigation.map((item) => (
+          {visibleNavigation.map((item) => (
             <button
               key={item.id}
-              className={tab === item.id ? "active" : ""}
+              className={activeTab === item.id ? "active" : ""}
               onClick={() => go(item.id)}
             >
               <item.icon size={19} strokeWidth={1.8} />
@@ -151,9 +209,21 @@ export function AdminApp() {
           </button>
           <div className="admin-breadcrumb">
             Mi espacio <span>/</span>{" "}
-            <strong>{navigation.find((n) => n.id === tab)?.label}</strong>
+            <strong>
+              {visibleNavigation.find((n) => n.id === activeTab)?.label}
+            </strong>
           </div>
           <div className="admin-top-right">
+            <ThemeToggle />
+            {!loading && (
+              <span
+                className={`status-pill admin-role-pill ${
+                  data.admin.role === "ADMIN" ? "blue" : "green"
+                }`}
+              >
+                {ROLE_LABELS[data.admin.role]}
+              </span>
+            )}
             <span className="admin-date">
               {new Date().toLocaleDateString("es-ES", {
                 day: "numeric",
@@ -194,19 +264,26 @@ export function AdminApp() {
             <div className="admin-loading">Cargando tu espacio...</div>
           ) : (
             <>
-              {tab === "dashboard" && <Dashboard data={data} navigate={go} />}{" "}
-              {tab === "products" && (
+              {activeTab === "dashboard" && (
+                <Dashboard data={data} navigate={go} />
+              )}{" "}
+              {activeTab === "products" && (
                 <ProductsSection data={data} submit={submit} />
               )}{" "}
-              {tab === "inventory" && (
+              {activeTab === "inventory" && (
                 <InventorySection data={data} submit={submit} />
               )}{" "}
-              {tab === "sales" && <SalesSection data={data} submit={submit} />}{" "}
-              {tab === "installments" && (
+              {activeTab === "sales" && (
+                <SalesSection data={data} submit={submit} />
+              )}{" "}
+              {activeTab === "installments" && (
                 <InstallmentsSection data={data} submit={submit} />
               )}{" "}
-              {tab === "reports" && <ReportsSection data={data} />}{" "}
-              {tab === "settings" && (
+              {activeTab === "reports" && <ReportsSection data={data} />}{" "}
+              {activeTab === "users" && (
+                <UsersSection data={data} submit={submit} />
+              )}
+              {activeTab === "settings" && (
                 <SettingsSection data={data} submit={submit} />
               )}
             </>
@@ -214,10 +291,10 @@ export function AdminApp() {
         </main>
       </div>
       <nav className="admin-bottom-nav">
-        {navigation.slice(0, 4).map((item) => (
+        {visibleNavigation.slice(0, 4).map((item) => (
           <button
             key={item.id}
-            className={tab === item.id ? "active" : ""}
+            className={activeTab === item.id ? "active" : ""}
             onClick={() => go(item.id)}
           >
             <item.icon size={20} />
@@ -226,7 +303,9 @@ export function AdminApp() {
         ))}
         <button
           className={
-            navigation.slice(4).some((n) => n.id === tab) ? "active" : ""
+            visibleNavigation.slice(4).some((n) => n.id === activeTab)
+              ? "active"
+              : ""
           }
           onClick={() => setMobileMenu(!mobileMenu)}
         >

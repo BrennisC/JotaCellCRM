@@ -29,7 +29,7 @@ export function StoreJsonLd({
         "@type": "Store",
         name,
         url: absoluteUrl("/"),
-        image: absoluteUrl("/jotacell-mark.svg"),
+        image: absoluteUrl("/jottacell-mark.svg"),
         priceRange: "S/",
         currenciesAccepted: "PEN",
         areaServed: "PE",
@@ -87,7 +87,7 @@ export function ProductJsonLd({
                   ? "https://schema.org/InStock"
                   : "https://schema.org/OutOfStock",
                 itemCondition: "https://schema.org/NewCondition",
-                seller: { "@type": "Organization", name: "JOTACELL" },
+                seller: { "@type": "Organization", name: "JOTTACELL" },
               },
             }
           : {}),

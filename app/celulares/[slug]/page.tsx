@@ -34,7 +34,7 @@ export async function generateMetadata({
     openGraph: {
       type: "website",
       url: `/celulares/${product.slug}`,
-      title: `${name} | JOTACELL`,
+      title: `${name} | JOTTACELL`,
       description,
       ...(image ? { images: [{ url: image, alt: name }] } : {}),
     },
@@ -57,7 +57,7 @@ export default async function DetailPage({
       <StoreHeader name={settings?.name} />
       <ProductDetail
         product={JSON.parse(JSON.stringify(product))}
-        storeName={settings?.name || "JOTACELL"}
+        storeName={settings?.name || "JOTTACELL"}
         phone={settings?.phone}
       />
       <StoreFooter

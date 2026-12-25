@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Edit3, Plus, Smartphone, Trash2 } from "lucide-react";
-import { money } from "@/lib/format";
+import { day, money } from "@/lib/format";
 import type { AdminData, Product, Variant } from "./types";
 import { Badge, Modal, PageTitle } from "./form-parts";
 import { ProductForm } from "./product-form";
@@ -126,7 +126,8 @@ export function ProductsSection({
                   </strong>
                   <small>
                     {p.variants.length} variantes ·{" "}
-                    {p.variants.reduce((sum, v) => sum + v.stock, 0)} unidades
+                    {p.variants.reduce((sum, v) => sum + v.stock, 0)} unidades ·
+                    Registro: {day(p.fechaRegistro)}
                   </small>
                 </div>
                 <div className="admin-row-price">

@@ -30,6 +30,7 @@ const make = (
     featured: false,
     images: [],
     specs: {},
+    fechaRegistro: createdAt,
     createdAt,
     updatedAt: createdAt,
     variants: variants.map((v, i) => ({

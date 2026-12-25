@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, LockOpen, MapPin, Menu, Phone } from "lucide-react";
+import { ThemeToggle } from "./theme-toggle";
 
 const links = [
   ["/", "Inicio"],
@@ -9,7 +10,7 @@ const links = [
   ["/ofertas", "Ofertas"],
   ["/contacto", "Contacto"],
 ];
-export function StoreHeader({ name = "JOTACELL" }: { name?: string }) {
+export function StoreHeader({ name = "JOTTACELL" }: { name?: string }) {
   return (
     <>
       <div className="announcement">
@@ -20,7 +21,7 @@ export function StoreHeader({ name = "JOTACELL" }: { name?: string }) {
         <div className="store-container header-inner">
           <Link href="/" className="logo" aria-label={`${name}, ir al inicio`}>
             <span className="logo-symbol">
-              <Image src="/jotacell-mark.svg" alt="" width={39} height={39} />
+              <Image src="/jottacell-mark.svg" alt="" width={39} height={39} />
             </span>
             <span>
               {name}
@@ -37,6 +38,7 @@ export function StoreHeader({ name = "JOTACELL" }: { name?: string }) {
           <Link className="header-contact" href="/contacto">
             Hablemos <ArrowRight size={16} />
           </Link>
+          <ThemeToggle />
           <Link
             className="admin-entry"
             href="/admin"
@@ -62,7 +64,7 @@ export function StoreHeader({ name = "JOTACELL" }: { name?: string }) {
   );
 }
 export function StoreFooter({
-  name = "JOTACELL",
+  name = "JOTTACELL",
   address = "",
   phone = "",
 }: {
@@ -76,7 +78,7 @@ export function StoreFooter({
         <div className="footer-about">
           <Link className="logo" href="/">
             <span className="logo-symbol">
-              <Image src="/jotacell-mark.svg" alt="" width={39} height={39} />
+              <Image src="/jottacell-mark.svg" alt="" width={39} height={39} />
             </span>
             <span>
               {name}

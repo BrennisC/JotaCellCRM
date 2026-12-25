@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { dateKey } from "@/lib/format";
+import { FINANCING_OPTIONS } from "@/lib/financing";
 import type { AdminData, Sale } from "./types";
 import { Actions, Field, Modal } from "./form-parts";
 import { VariantSearch } from "./variant-search";
@@ -22,11 +23,13 @@ export function SaleForm({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [variantId, setVariantId] = useState(""),
-    [type, setType] = useState("cash");
-  const variants = data.products.flatMap((p) =>
-    p.variants.map((v) => ({ ...v, product: p })),
-  );
+    [type, setType] = useState("cash"),
+    [creditor, setCreditor] = useState("EFECTIBANK");
+  const variants = data.products
+    .flatMap((p) => p.variants.map((v) => ({ ...v, product: p })))
+    .filter((v) => v.stock > 0);
   const current = variants.find((v) => v.id === variantId);
+  const financing = FINANCING_OPTIONS.find((option) => option.id === creditor);
   return (
     <Modal
       title={editing ? "Editar comprador" : "Registrar nueva venta"}
@@ -36,8 +39,16 @@ export function SaleForm({
         onSubmit={async (e) => {
           e.preventDefault();
           setError("");
-          if (!editing && !variantId) {
-            setError("Selecciona el celular y su variante antes de continuar.");
+          if (!editing && (!variantId || !current)) {
+            setError(
+              variants.length
+                ? "Selecciona el celular y su variante antes de continuar."
+                : "No hay modelos con stock disponible para registrar una venta.",
+            );
+            return;
+          }
+          if (!editing && current && current.stock <= 0) {
+            setError("No hay stock disponible para este modelo.");
             return;
           }
           setBusy(true);
@@ -146,6 +157,19 @@ export function SaleForm({
                       required
                     />
                   </Field>
+                  <Field label="Crédito / financiera">
+                    <select
+                      name="creditor"
+                      value={creditor}
+                      onChange={(e) => setCreditor(e.target.value)}
+                    >
+                      {FINANCING_OPTIONS.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {option.label} · {option.frequencyLabel}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
                   <Field label="Número de cuotas">
                     <input
                       name="installmentsNo"
@@ -156,13 +180,11 @@ export function SaleForm({
                       required
                     />
                   </Field>
-                  <Field label="Frecuencia">
-                    <select name="frequency">
-                      <option value="monthly">Mensual</option>
-                      <option value="biweekly">Quincenal</option>
-                      <option value="weekly">Semanal</option>
-                    </select>
-                  </Field>
+                  <p className="form-help sale-financing-help">
+                    {financing
+                      ? `Cronograma ${financing.frequencyPlural} generado automáticamente según la financiera.`
+                      : ""}
+                  </p>
                 </>
               )}
             </>
@@ -184,7 +206,7 @@ export function SaleForm({
         )}
         {error && <p className="form-error">{error}</p>}
         <Actions
-          busy={busy}
+          busy={busy || (!editing && !variants.length)}
           cancel={onClose}
           label={editing ? "Actualizar datos" : "Registrar venta"}
         />

@@ -7,7 +7,7 @@ import {
 } from "./inquiry";
 
 const details = {
-  storeName: "JOTACELL",
+  storeName: "JOTTACELL",
   reference: "cmue9mg7n0008nz010fv7naxk",
   brand: "Apple",
   model: "iPhone 13",
@@ -25,7 +25,7 @@ test("Peruvian mobiles receive the 51 country code", () => {
 
 test("message reflects the selected variant", () => {
   const message = inquiryMessage(details);
-  expect(message).toContain("Hola JOTACELL");
+  expect(message).toContain("Hola JOTTACELL");
   expect(message).toContain("Equipo: Apple iPhone 13");
   expect(message).toContain("1,450");
   expect(message).toContain("Almacenamiento: 128GB");
@@ -56,7 +56,7 @@ test("inquiry follows the active variant and its offer price", () => {
     priceCents: 145000,
     salePriceCents: null,
   };
-  expect(inquiryFrom(product, base, "JOTACELL")).toMatchObject({
+  expect(inquiryFrom(product, base, "JOTTACELL")).toMatchObject({
     priceCents: 145000,
     storage: "128GB",
     color: "Azul",
@@ -65,7 +65,7 @@ test("inquiry follows the active variant and its offer price", () => {
     inquiryFrom(
       product,
       { ...base, storage: "256GB", color: "Negro", salePriceCents: 139900 },
-      "JOTACELL",
+      "JOTTACELL",
     ),
   ).toMatchObject({
     priceCents: 139900,

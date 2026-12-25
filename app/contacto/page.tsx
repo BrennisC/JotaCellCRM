@@ -23,7 +23,7 @@ export default async function Contact() {
   try {
     settings = await prisma.storeSettings.findUnique({ where: { id: 1 } });
   } catch {}
-  const name = settings?.name || "JOTACELL";
+  const name = settings?.name || "JOTTACELL";
   return (
     <>
       <StoreHeader name={name} />

@@ -36,7 +36,7 @@ export default async function Home() {
   } catch {
     /* The storefront stays available while the database is being set up. */
   }
-  const name = settings?.name || "JOTACELL";
+  const name = settings?.name || "JOTTACELL";
   const featured = products.filter((p) => p.featured).slice(0, 4);
   const shown = featured.length ? featured : products.slice(0, 4);
   const brands = [...new Set(products.map((p) => p.brand))].slice(0, 8);

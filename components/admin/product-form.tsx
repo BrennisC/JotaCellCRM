@@ -129,6 +129,18 @@ export function ProductForm({
             placeholder="galaxy-s25"
           />
         </Field>
+        <Field label="Fecha de registro">
+          <input
+            name="fechaRegistro"
+            type="date"
+            required
+            defaultValue={
+              product?.fechaRegistro
+                ? new Date(product.fechaRegistro).toISOString().slice(0, 10)
+                : new Date().toLocaleDateString("en-CA")
+            }
+          />
+        </Field>
         <Field label="Garantía">
           <input
             name="warranty"
