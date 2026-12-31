@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, KeyRound, ShieldCheck } from "lucide-react";
 import { can, ROLE_LABELS } from "@/lib/roles";
 import type { AdminData } from "./types";
 import { Field, PageTitle } from "./form-parts";
@@ -16,7 +16,9 @@ export function SettingsSection({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [current, setCurrent] = useState(""),
-    [next, setNext] = useState("");
+    [next, setNext] = useState(""),
+    [showCurrent, setShowCurrent] = useState(false),
+    [showNext, setShowNext] = useState(false);
   const settings = data.settings;
   const canManageStore = can(data.admin.role, "settings:manage");
   return (
@@ -145,23 +147,45 @@ export function SettingsSection({
         >
           <div className="admin-form-grid">
             <Field label="Contraseña actual">
-              <input
-                type="password"
-                autoComplete="current-password"
-                required
-                value={current}
-                onChange={(e) => setCurrent(e.target.value)}
-              />
+              <div className="password-field">
+                <input
+                  type={showCurrent ? "text" : "password"}
+                  autoComplete="current-password"
+                  required
+                  value={current}
+                  onChange={(e) => setCurrent(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  aria-label={showCurrent ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  aria-pressed={showCurrent}
+                  onClick={() => setShowCurrent((v) => !v)}
+                >
+                  {showCurrent ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </Field>
             <Field label="Nueva contraseña (12+ caracteres, mayúscula, minúscula, número y símbolo)">
-              <input
-                type="password"
-                autoComplete="new-password"
-                minLength={12}
-                required
-                value={next}
-                onChange={(e) => setNext(e.target.value)}
-              />
+              <div className="password-field">
+                <input
+                  type={showNext ? "text" : "password"}
+                  autoComplete="new-password"
+                  minLength={12}
+                  required
+                  value={next}
+                  onChange={(e) => setNext(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  aria-label={showNext ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  aria-pressed={showNext}
+                  onClick={() => setShowNext((v) => !v)}
+                >
+                  {showNext ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </Field>
           </div>
           {error && <p className="form-error">{error}</p>}

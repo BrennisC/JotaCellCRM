@@ -29,7 +29,7 @@ Todos los precios y cobros se expresan exclusivamente en soles peruanos (PEN, S/
 | Registrar venta y generar cuotas                         | Ventas → Nueva venta                 |
 | Registrar inicial, abonos o pagos adelantados            | Cuotas → Registrar pago              |
 | Descargar Excel o PDF                                    | Reportes                             |
-| Agregar, quitar o cambiar el rol de usuarios del panel    | Usuarios                             |
+| Agregar, quitar o cambiar el rol de usuarios del panel   | Usuarios                             |
 | Cambiar contraseña o datos públicos                      | Configuración                        |
 
 ### Roles del panel

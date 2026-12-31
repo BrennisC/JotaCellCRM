@@ -28,7 +28,7 @@ export async function recordFailedLogin(key: string) {
               attempts,
               firstAt: fresh ? now : previous.firstAt,
               blockedUntil:
-                attempts >= 5 ? new Date(now.getTime() + windowMs) : null,
+                attempts >= 20 ? new Date(now.getTime() + windowMs) : null,
             },
           });
         },

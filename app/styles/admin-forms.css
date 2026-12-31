@@ -318,3 +318,32 @@
     flex-wrap: wrap;
   }
 }
+
+.password-field {
+  position: relative;
+}
+.password-field > input {
+  width: 100%;
+  padding-right: 46px !important;
+}
+.password-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #7f7668;
+  cursor: pointer;
+  padding: 0;
+}
+.password-toggle:hover {
+  color: #1a1713;
+  background: rgba(15, 15, 15, 0.04);
+}

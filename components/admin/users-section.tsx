@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
+import { Eye, EyeOff, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
 import {
   ADMIN_ROLES,
   can,
@@ -36,11 +36,13 @@ export function UsersSection({
     [busy, setBusy] = useState(false),
     [roleBusy, setRoleBusy] = useState(""),
     [error, setError] = useState(""),
-    [form, setForm] = useState(emptyForm);
+    [form, setForm] = useState(emptyForm),
+    [showPassword, setShowPassword] = useState(false);
   const canManage = can(data.admin.role, "users:manage");
   const openForm = () => {
     setForm(emptyForm);
     setError("");
+    setShowPassword(false);
     setModal(true);
   };
   const remove = async (member: TeamMember) => {
@@ -237,17 +239,28 @@ export function UsersSection({
                 </select>
               </Field>
               <Field label="Contraseña inicial (12+ caracteres, mayúscula, minúscula, número y símbolo)">
-                <input
-                  required
-                  type="password"
-                  minLength={12}
-                  maxLength={128}
-                  autoComplete="new-password"
-                  value={form.password}
-                  onChange={(e) =>
-                    setForm({ ...form, password: e.target.value })
-                  }
-                />
+                <div className="password-field">
+                  <input
+                    required
+                    type={showPassword ? "text" : "password"}
+                    minLength={12}
+                    maxLength={128}
+                    autoComplete="new-password"
+                    value={form.password}
+                    onChange={(e) =>
+                      setForm({ ...form, password: e.target.value })
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword((v) => !v)}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </Field>
             </div>
             <p className="form-help">{ROLE_DESCRIPTIONS[form.role]}</p>

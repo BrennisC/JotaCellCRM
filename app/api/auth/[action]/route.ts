@@ -107,7 +107,7 @@ export async function POST(request: NextRequest, context: Context) {
       const key = loginKey(email);
       if (await loginBlocked(key))
         return error(
-          "Demasiados intentos. Inténtalo de nuevo en 15 minutos.",
+          "Demasiados intentos. Inténtalo de nuevo más tarde.",
           429,
         );
       if (!authConfigured())

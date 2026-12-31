@@ -18,21 +18,21 @@ administrativo no requiere configuración adicional: usa las mismas variables.
 Se configuran en Vercel → Project → Settings → Environment Variables, para
 **Production** y **Preview**. No se suben al repositorio.
 
-| Variable                   | Obligatoria | Origen                                                     |
-| -------------------------- | ----------- | ---------------------------------------------------------- |
-| `DATABASE_URL`             | Sí          | Supabase → Connect → Transaction pooler, puerto 6543       |
-| `DIRECT_URL`               | Sí          | Supabase → Connect → Session pooler, puerto 5432           |
-| `SUPABASE_URL`             | Sí          | `https://<ref>.supabase.co`                                |
-| `SUPABASE_PUBLISHABLE_KEY` | Sí          | Supabase → Project Settings → API Keys                     |
-| `SUPABASE_SERVICE_ROLE_KEY`| Opcional    | Supabase → Project Settings → API Keys (solo servidor)     |
-| `ADMIN_EMAIL`              | Sí          | Correo del usuario creado en Supabase Auth                 |
-| `SUPABASE_ADMIN_USER_ID`   | Sí          | User ID (UUID) de ese usuario                              |
-| `APP_ORIGIN`               | Opcional    | Dominio público, por ejemplo `https://jottacell.vercel.app` |
-| `R2_ACCOUNT_ID`            | Opcional    | Cloudflare → R2 → panel derecho                            |
-| `R2_ACCESS_KEY_ID`         | Opcional    | R2 → Manage R2 API Tokens (Object Read & Write)            |
-| `R2_SECRET_ACCESS_KEY`     | Opcional    | Se muestra una sola vez al crear el token                  |
-| `R2_BUCKET`                | Opcional    | Nombre del bucket, por ejemplo `jota-cell`                 |
-| `R2_PUBLIC_URL`            | Opcional    | URL pública del bucket (`https://pub-….r2.dev`)            |
+| Variable                    | Obligatoria | Origen                                                      |
+| --------------------------- | ----------- | ----------------------------------------------------------- |
+| `DATABASE_URL`              | Sí          | Supabase → Connect → Transaction pooler, puerto 6543        |
+| `DIRECT_URL`                | Sí          | Supabase → Connect → Session pooler, puerto 5432            |
+| `SUPABASE_URL`              | Sí          | `https://<ref>.supabase.co`                                 |
+| `SUPABASE_PUBLISHABLE_KEY`  | Sí          | Supabase → Project Settings → API Keys                      |
+| `SUPABASE_SERVICE_ROLE_KEY` | Opcional    | Supabase → Project Settings → API Keys (solo servidor)      |
+| `ADMIN_EMAIL`               | Sí          | Correo del usuario creado en Supabase Auth                  |
+| `SUPABASE_ADMIN_USER_ID`    | Sí          | User ID (UUID) de ese usuario                               |
+| `APP_ORIGIN`                | Opcional    | Dominio público, por ejemplo `https://jottacell.vercel.app` |
+| `R2_ACCOUNT_ID`             | Opcional    | Cloudflare → R2 → panel derecho                             |
+| `R2_ACCESS_KEY_ID`          | Opcional    | R2 → Manage R2 API Tokens (Object Read & Write)             |
+| `R2_SECRET_ACCESS_KEY`      | Opcional    | Se muestra una sola vez al crear el token                   |
+| `R2_BUCKET`                 | Opcional    | Nombre del bucket, por ejemplo `jota-cell`                  |
+| `R2_PUBLIC_URL`             | Opcional    | URL pública del bucket (`https://pub-….r2.dev`)             |
 
 La clave `SUPABASE_SERVICE_ROLE_KEY` solo se usa en el servidor para crear y
 eliminar cuentas desde Admin → Usuarios. Sin ella el resto del panel funciona
@@ -81,8 +81,8 @@ necesario ejecutarlos en Vercel.
 
 | Comprobación                          | Resultado esperado                     |
 | ------------------------------------- | -------------------------------------- |
-| `/` y `/
-`                    | 200 y catálogo visible                 |
+| `/` y `/                              |
+| `                                     | 200 y catálogo visible                 |
 | `/admin` sin sesión                   | Redirige a `/admin/login`              |
 | Login con el usuario de Supabase Auth | Entra al panel sin errores             |
 | Guardar Configuración                 | 200 y datos persistidos                |

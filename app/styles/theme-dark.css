@@ -1226,3 +1226,11 @@ html[data-theme="dark"] {
   --note-code-ink: #ffd88a;
   --note-icon: #ffc247;
 }
+
+html[data-theme="dark"] .password-toggle {
+  color: #a8a29a;
+}
+html[data-theme="dark"] .password-toggle:hover {
+  color: #f3eee7;
+  background: rgba(255, 255, 255, 0.06);
+}
